@@ -1,0 +1,65 @@
+name: Cache Attempt
+
+on:
+  pull_request:
+    branches:
+      - master
+      - 'release/**'
+
+env:
+  BUILD_JAVA_VERSION: '25'
+
+jobs:
+  report:
+    name: JUnit Reports/JaCoCo Merge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+  analyze:
+    name: Analyze Code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+          distribution: temurin
+          cache: ${{ inputs.cache }}
+
+  release:
+    if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/release/')
+    needs: report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK ${{ env.BUILD_JAVA_VERSION }}
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.BUILD_JAVA_VERSION }}
+          architecture: 'x64'
+          distribution: temurin
+          cache: maven
+          server-id: central
+          server-username-env-var: SONATYPE_USER
+          server-password-env-var: SONATYPE_PW
+          mvn-server-repository-origins: "central:https://central.sonatype.com"
